@@ -6,8 +6,7 @@ Guidance for AI coding agents working on ArrowsPlus.
 
 ArrowsPlus is a small PaperMC plugin that rebalances the effects of tipped
 arrows. It is intentionally tiny: prefer simple, readable code over
-abstraction. The project is mostly or entirely AI-written, so humans rely on
-this file, the README, and clear commit history to stay oriented.
+abstraction. 
 
 ## Tech stack
 
@@ -18,7 +17,8 @@ this file, the README, and clear commit history to stay oriented.
 - Builds run inside Docker (`eclipse-temurin:25-jdk`). No local JDK or IDE
   should be required. Provide a `build.sh` that runs the build in a container
   with a named volume for the Gradle cache and the host user's UID.
-- Target: latest Paper 26.x first (26.4 at time of writing).
+- Target: latest *stable* Paper 26.x first (26.3 at time of writing; 26.4 is
+  still alpha). Java 25 is confirmed by the Paper docs.
 - Docker only; Podman compatibility is not a goal.
 
 ## Design decisions
@@ -44,7 +44,12 @@ this file, the README, and clear commit history to stay oriented.
 
 | Arrow | Change |
 |-------|--------|
-| Water Breathing | Effect lasts 1 minute (vanilla is far too short to be useful). Whether this applies to the long variant is TBD. |
+| Water Breathing | Normal: 44 s. Long (extended): 120 s. Vanilla is too short to be useful. |
+
+Principle: a rebalance must never erase the benefit of brewing the extended
+(long) or strong variant of a potion. Keep the long variant at least as much
+better than the normal one as in vanilla (vanilla Water Breathing is 3:00 vs
+8:00, about 2.7x; 44 s x 2.7 is about 117 s, rounded to 120 s).
 
 More to be decided with the maintainer.
 
@@ -69,8 +74,6 @@ More to be decided with the maintainer.
   declaring a change done. State plainly when something was not tested.
 - Do not commit build output, local server directories (`run/`), or secrets.
 - Do not add dependencies or change the license without asking.
-- The maintainer's identity is private: use only the GitHub username
-  `henfredemars` and the GitHub noreply address in commits and files.
 
 ## Layout (planned)
 

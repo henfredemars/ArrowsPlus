@@ -1,0 +1,6 @@
+name: ArrowsPlus
+version: '${version}'
+main: io.github.henfredemars.arrowsplus.ArrowsPlus
+api-version: '${apiVersion}'
+description: Rebalances the effects of tipped arrows shot by players.
+authors: [henfredemars]

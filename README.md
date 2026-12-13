@@ -2,7 +2,8 @@
 
 A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tipped arrows.
 
-> **Status:** early development. Nothing is implemented yet.
+> **Status:** early development. The plugin builds and loads; no rebalances
+> are implemented yet.
 
 ## Goals
 
@@ -20,21 +21,17 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 
 ## Building
 
-Builds run inside Docker, so no local JDK or IDE is needed. Instructions will
-be added once the project scaffolding exists.
+Builds run inside Docker, so no local JDK or IDE is needed. You only need Docker.
+
+```
+./build.sh          # produces build/libs/ArrowsPlus.jar
+./run-server.sh     # optional: throwaway Paper test server with the plugin
+```
 
 ## Installation
 
 Drop the built jar into your server's `plugins/` directory and restart.
 
-## Configuration
-
-There is no configuration. Balance values are fixed in the code.
-
-## Development notes
-
-This project is mostly or entirely AI-assisted ("vibe-coded"). See
-[AGENTS.md](AGENTS.md) for the conventions that coding agents should follow.
 
 ## License
 
