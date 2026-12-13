@@ -1,0 +1,19 @@
+# Build output
+build/
+target/
+out/
+.gradle/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Local test server
+run/
+
+# OS
+.DS_Store
