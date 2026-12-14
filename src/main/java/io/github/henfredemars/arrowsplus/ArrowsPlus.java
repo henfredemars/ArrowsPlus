@@ -4,17 +4,20 @@ import static java.util.Map.entry;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -52,12 +55,12 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
             entry(PotionType.REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_NORMAL_TICKS)),
             entry(PotionType.LONG_REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_LONG_TICKS)));
 
-    // Extra health added to a player hit by a player-shot healing arrow. Vanilla
-    // still applies its own heal, so the total is double: 4 + 4 = 8 HP for Healing,
-    // 8 + 8 = 16 HP for Strong Healing.
-    private static final Map<PotionType, Double> HEALING_BONUS = Map.of(
-            PotionType.HEALING, 4.0,
-            PotionType.STRONG_HEALING, 8.0);
+    // Player-shot healing arrows deal this much damage, so the hit registers and
+    // vanilla's instant heal applies. The damage is then given back on the next tick.
+    private static final double HEALING_ARROW_DAMAGE = 1.0;
+
+    private static final Set<PotionType> HEALING_TYPES = Set.of(
+            PotionType.HEALING, PotionType.STRONG_HEALING);
 
     // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
     // EntityPotionEffectEvent (cause ARROW) fired for the same entity.
@@ -74,13 +77,12 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getEntity() instanceof Arrow arrow)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player shooter)) {
+        if (!(arrow.getShooter() instanceof Player)) {
             return;
         }
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
-        addExtraHealing(arrow, target, shooter);
         Balance balance = BALANCE.get(arrow.getBasePotionType());
         if (balance == null) {
             return;
@@ -91,25 +93,54 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, () -> pendingHits.remove(target.getUniqueId()));
     }
 
-    /**
-     * Adds the bonus on top of vanilla's instant effect, which is applied after this.
-     * Living things heal by the bonus, capped at max health. Undead are harmed by
-     * healing in vanilla, so for them the bonus is extra damage credited to the shooter.
-     */
-    private void addExtraHealing(Arrow arrow, LivingEntity target, Player shooter) {
-        Double bonus = HEALING_BONUS.get(arrow.getBasePotionType());
-        if (bonus == null) {
+    /** True for a healing arrow shot by a player. The base type is untouched. */
+    private static boolean isPlayerShotHealingArrow(Entity damager) {
+        return damager instanceof Arrow arrow
+                && arrow.getShooter() instanceof Player
+                && HEALING_TYPES.contains(arrow.getBasePotionType());
+    }
+
+    /** Lowers the arrow's damage to one point, so the hit still counts as a hit. */
+    @EventHandler
+    public void onHealingArrowDamage(EntityDamageByEntityEvent event) {
+        if (!isPlayerShotHealingArrow(event.getDamager())) {
             return;
         }
-        if (Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
-            target.damage(bonus, shooter);
+        if (!(event.getEntity() instanceof LivingEntity)) {
+            return;
+        }
+        event.setDamage(HEALING_ARROW_DAMAGE);
+    }
+
+    /**
+     * Gives back the damage the arrow actually did (after armor), so the net change
+     * is only vanilla's heal. Vanilla's damage is applied after this event, so the
+     * refund runs on the next tick.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHealingArrowDamageDone(EntityDamageByEntityEvent event) {
+        if (!isPlayerShotHealingArrow(event.getDamager())) {
+            return;
+        }
+        if (!(event.getEntity() instanceof LivingEntity target)) {
+            return;
+        }
+        double taken = event.getFinalDamage();
+        if (taken <= 0) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(this, () -> refund(target, taken));
+    }
+
+    private static void refund(LivingEntity target, double amount) {
+        if (!target.isValid() || target.isDead() || target.getHealth() <= 0) {
             return;
         }
         AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth == null) {
             return;
         }
-        target.setHealth(Math.min(maxHealth.getValue(), target.getHealth() + bonus));
+        target.setHealth(Math.min(maxHealth.getValue(), target.getHealth() + amount));
     }
 
     @EventHandler

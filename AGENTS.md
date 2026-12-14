@@ -47,7 +47,7 @@ abstraction.
 | Water Breathing | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Vanilla is too short to be useful. |
 | Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Same times as Water Breathing. |
 | Regeneration | Normal: 15 s. Long (extended): 40.9 s (15 s scaled by the same 120:44 ratio). |
-| Healing | Player-shot arrows add the vanilla heal again, so the total is doubled. On undead mobs the extra amount is damage instead of healing. |
+| Healing | Player-shot arrows deal 1 damage so the hit registers, letting vanilla's instant heal apply (4 HP, or 8 HP for Strong). The damage actually taken (after armor) is refunded next tick, so the net gain is 4 or 8 HP. Undead: vanilla applies its own instant harm, so the total is not yet 4 HP (needs measuring). |
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much
