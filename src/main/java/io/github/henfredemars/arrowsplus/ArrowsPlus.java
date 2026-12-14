@@ -63,8 +63,15 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     private static final Set<PotionType> HARMING_TYPES = Set.of(
             PotionType.HARMING, PotionType.STRONG_HARMING);
 
-    // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
-    // EntityPotionEffectEvent (cause ARROW) for the same entity.
+    // Why this map exists: when a tipped arrow hits, vanilla applies its effect and
+    // fires EntityPotionEffectEvent (cause ARROW) with only the effect and the target.
+    // It does not say which arrow caused it or what its base potion type was, so the
+    // effect alone is not enough to pick our duration. ProjectileHitEvent does say
+    // which arrow hit, so we store the balance for that target here, and when the
+    // matching vanilla event arrives we cancel it and apply ours. The entry is also
+    // checked against the effect type, so unrelated effects on the same target are
+    // left alone. It is cleared on the next tick, so a target that never gets the
+    // effect (for example, an immune one) does not leave a stale entry.
     private final Map<UUID, Balance> pendingHits = new HashMap<>();
 
     // Shooters whose healing arrows hit this tick. Vanilla's thorns reflect the hit
