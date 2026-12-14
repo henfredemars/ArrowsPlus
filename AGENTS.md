@@ -4,9 +4,9 @@ Guidance for AI coding agents working on ArrowsPlus.
 
 ## Project overview
 
-ArrowsPlus is a small PaperMC plugin that rebalances the effects of tipped
-arrows. It is intentionally tiny: prefer simple, readable code over
-abstraction. 
+ArrowsPlus is a small PaperMC plugin, using the classic Bukkit-style
+`plugin.yml` format, that rebalances the effects of tipped arrows. It is
+intentionally tiny: prefer simple, readable code over abstraction. 
 
 ## Tech stack
 
