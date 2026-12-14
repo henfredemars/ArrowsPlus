@@ -1,15 +1,12 @@
 # ArrowsPlus
 
-A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tipped arrows.
-
-> **Status:** early development. Water Breathing arrows are rebalanced; other
-> arrow types are not yet.
+A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tipped arrows to make them worth using. 
 
 ## Goals
 
-- Make tipped arrows' potion effects more balanced considering the effort involved in crafting/finding tipped arrows. Many tipped arrow types are useless in Vanilla Minecraft. This plugin tries to make tipped arrows worth using. 
-- Arrows tuned per arrow type.
-- Only arrows shot by players are changed; mob, raid and dispenser arrows keep vanilla behavior to avoid issues with attempting to balance complex interactions. 
+- Make tipped arrows' potion effects more balanced considering the effort involved in crafting/finding tipped arrows. Many tipped arrow types are basically useless in Vanilla Minecraft. This plugin changes that. 
+- Arrows tuned per arrow type, not using blanket rules. 
+- Only arrows shot by players are changed; mob, raid and dispenser arrows keep vanilla behavior to avoid unforseen issues with interactions. 
 - Small, simple, and dependency free. 
 
 ## Balance Changes
@@ -30,8 +27,8 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Swiftness (extended) | 163.6 s |
 | Regeneration | 15 s |
 | Regeneration (extended) | 40.9 s |
-| Healing (player-shot) | +4 HP (Strong Healing: +8 HP) from vanilla's instant heal. The arrow deals no damage. |
-| Thorns | Thorns damage to a player whose healing arrow just hit is cancelled. |
+| Healing | No physical damage to living creatures! Still applies +4 HP (Strong Healing: +8 HP) from vanilla's instant heal. Roleplay as a support class! Undead mobs still take physical damage. Bypasses thorns enchantments. |
+| Harming | Living creatures take the arrow's physical damage plus vanilla's harming. Undead take no physical damage, and vanilla's harming heals them. |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.
