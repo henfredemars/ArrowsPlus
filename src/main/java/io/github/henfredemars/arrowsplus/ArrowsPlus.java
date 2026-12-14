@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -16,11 +15,8 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
-import org.bukkit.event.entity.ProjectileLaunchEvent;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -56,21 +52,16 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
             entry(PotionType.REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_NORMAL_TICKS)),
             entry(PotionType.LONG_REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_LONG_TICKS)));
 
-    // Flat health change per hit, in HP, for player-shot healing and harming arrows.
-    // Positive heals (undead take it as damage); negative harms (undead are healed).
-    private static final Map<PotionType, Double> FLAT_HP = Map.of(
+    // Extra health added to a player hit by a player-shot healing arrow. Vanilla
+    // still applies its own heal, so the total is double: 4 + 4 = 8 HP for Healing,
+    // 8 + 8 = 16 HP for Strong Healing.
+    private static final Map<PotionType, Double> HEALING_BONUS = Map.of(
             PotionType.HEALING, 4.0,
-            PotionType.STRONG_HEALING, 8.0,
-            PotionType.HARMING, -4.0,
-            PotionType.STRONG_HARMING, -8.0);
+            PotionType.STRONG_HEALING, 8.0);
 
     // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
     // EntityPotionEffectEvent (cause ARROW) fired for the same entity.
     private final Map<UUID, Balance> pendingHits = new HashMap<>();
-
-    // Stores a flat-HP arrow's amount on the arrow itself, so it survives launch
-    // to hit without any per-arrow map that could leak.
-    private final NamespacedKey flatHpKey = new NamespacedKey(this, "flat-hp");
 
     @Override
     public void onEnable() {
@@ -78,56 +69,18 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         getLogger().info("ArrowsPlus enabled.");
     }
 
-    /**
-     * Healing and harming are instant effects, which vanilla applies without an
-     * EntityPotionEffectEvent. So we record the flat amount on the arrow and swap its
-     * base type to Water (no effect). Then only our flat change applies.
-     */
-    @EventHandler
-    public void onArrowLaunch(ProjectileLaunchEvent event) {
-        if (!(event.getEntity() instanceof Arrow arrow)) {
-            return;
-        }
-        if (!(arrow.getShooter() instanceof Player)) {
-            return;
-        }
-        Double flatHp = FLAT_HP.get(arrow.getBasePotionType());
-        if (flatHp == null) {
-            return;
-        }
-        arrow.getPersistentDataContainer().set(flatHpKey, PersistentDataType.DOUBLE, flatHp);
-        arrow.setBasePotionType(PotionType.WATER);
-    }
-
-    /** Cancels the arrow's own damage for flat-HP arrows, so they only heal or harm. */
-    @EventHandler
-    public void onArrowDamage(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Arrow arrow)) {
-            return;
-        }
-        if (arrow.getPersistentDataContainer().has(flatHpKey)) {
-            event.setCancelled(true);
-        }
-    }
-
     @EventHandler
     public void onArrowHit(ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof Arrow arrow)) {
             return;
         }
-        Double flatHp = arrow.getPersistentDataContainer().get(flatHpKey, PersistentDataType.DOUBLE);
-        if (flatHp != null) {
-            if (event.getHitEntity() instanceof LivingEntity target) {
-                applyFlatHealth(target, flatHp);
-            }
-            return;
-        }
-        if (!(arrow.getShooter() instanceof Player)) {
+        if (!(arrow.getShooter() instanceof Player shooter)) {
             return;
         }
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
+        addExtraHealing(arrow, target, shooter);
         Balance balance = BALANCE.get(arrow.getBasePotionType());
         if (balance == null) {
             return;
@@ -139,18 +92,24 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     }
 
     /**
-     * Changes health by a flat amount, capped at max health. Undead are the reverse:
-     * a positive amount is damage and a negative one is healing.
+     * Adds the bonus on top of vanilla's instant effect, which is applied after this.
+     * Living things heal by the bonus, capped at max health. Undead are harmed by
+     * healing in vanilla, so for them the bonus is extra damage credited to the shooter.
      */
-    private void applyFlatHealth(LivingEntity target, double flatHp) {
-        boolean undead = Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType());
-        double change = undead ? -flatHp : flatHp;
+    private void addExtraHealing(Arrow arrow, LivingEntity target, Player shooter) {
+        Double bonus = HEALING_BONUS.get(arrow.getBasePotionType());
+        if (bonus == null) {
+            return;
+        }
+        if (Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
+            target.damage(bonus, shooter);
+            return;
+        }
         AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth == null) {
             return;
         }
-        double newHealth = Math.min(maxHealth.getValue(), target.getHealth() + change);
-        target.setHealth(Math.max(0, newHealth));
+        target.setHealth(Math.min(maxHealth.getValue(), target.getHealth() + bonus));
     }
 
     @EventHandler
