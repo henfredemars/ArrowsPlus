@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Arrow;
@@ -73,13 +74,13 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getEntity() instanceof Arrow arrow)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player)) {
+        if (!(arrow.getShooter() instanceof Player shooter)) {
             return;
         }
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
-        addExtraHealing(arrow, target);
+        addExtraHealing(arrow, target, shooter);
         Balance balance = BALANCE.get(arrow.getBasePotionType());
         if (balance == null) {
             return;
@@ -91,19 +92,24 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     }
 
     /**
-     * Adds the bonus heal on top of vanilla's instant heal. Only players are
-     * affected: healing damages undead mobs, so adding health there would be wrong.
+     * Adds the bonus on top of vanilla's instant effect, which is applied after this.
+     * Living things heal by the bonus, capped at max health. Undead are harmed by
+     * healing in vanilla, so for them the bonus is extra damage credited to the shooter.
      */
-    private void addExtraHealing(Arrow arrow, LivingEntity target) {
+    private void addExtraHealing(Arrow arrow, LivingEntity target, Player shooter) {
         Double bonus = HEALING_BONUS.get(arrow.getBasePotionType());
-        if (bonus == null || !(target instanceof Player player)) {
+        if (bonus == null) {
             return;
         }
-        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        if (Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
+            target.damage(bonus, shooter);
+            return;
+        }
+        AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
         if (maxHealth == null) {
             return;
         }
-        player.setHealth(Math.min(maxHealth.getValue(), player.getHealth() + bonus));
+        target.setHealth(Math.min(maxHealth.getValue(), target.getHealth() + bonus));
     }
 
     @EventHandler
