@@ -61,6 +61,9 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     // and nothing needs refunding.
     private static final double HEALING_ARROW_DAMAGE = 0.0;
 
+    private static final Set<PotionType> HARMING_TYPES = Set.of(
+            PotionType.HARMING, PotionType.STRONG_HARMING);
+
     // Health a player-shot healing arrow restores (or, for undead, removes).
     private static final Map<PotionType, Double> HEALING_HP = Map.of(
             PotionType.HEALING, 4.0,
@@ -123,6 +126,29 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, () -> healingShooters.remove(shooter.getUniqueId()));
         if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
             event.setDamage(HEALING_ARROW_DAMAGE);
+        }
+    }
+
+    /**
+     * Player-shot harming arrows. Living targets take the physical damage plus vanilla's
+     * harming, unchanged. Undead take no physical damage, and vanilla's harming heals them.
+     */
+    @EventHandler
+    public void onHarmingArrowDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Arrow arrow)) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player)) {
+            return;
+        }
+        if (!HARMING_TYPES.contains(arrow.getBasePotionType())) {
+            return;
+        }
+        if (!(event.getEntity() instanceof LivingEntity target)) {
+            return;
+        }
+        if (Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
+            event.setDamage(0);
         }
     }
 
