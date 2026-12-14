@@ -42,18 +42,14 @@ intentionally tiny: prefer simple, readable code over abstraction.
 
 ## Balance changes
 
-| Arrow | Change |
-|-------|--------|
-| Water Breathing | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Vanilla is too short to be useful. |
-| Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Same times as Water Breathing. |
-| Regeneration | Normal: 15 s. Long (extended): 40.9 s (15 s scaled by the same 120:44 ratio). |
-| Healing | Player-shot arrows deal no damage, so vanilla's instant heal alone applies: 4 HP, or 8 HP for Strong. Undead are not yet matched to spec: vanilla applies its own instant harm to them. |
-| Thorns | Thorns reflected at a player who just shot a healing arrow is cancelled. |
+The current numbers and effects are in the README "Balance" section, and the
+constants in `ArrowsPlus.java` are the source of truth. Do not repeat the
+numbers here; update the README and the code together.
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much
 better than the normal one as in vanilla (vanilla Water Breathing is 3:00 vs
-8:00, about 2.7x; 60 s x 120/44 is 163.6 s, which keeps the earlier ratio).
+8:00, about 2.7x). The current long times keep a 120:44 long-to-normal ratio.
 
 More to be decided with the maintainer.
 
