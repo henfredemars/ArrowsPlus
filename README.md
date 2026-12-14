@@ -29,6 +29,9 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Fire Resistance (extended) | 163.6 s |
 | Swiftness | 60 s |
 | Swiftness (extended) | 163.6 s |
+| Regeneration | 15 s |
+| Regeneration (extended) | 40.9 s |
+| Healing (player-shot) | Heals twice as much (Strong Healing effect) |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.

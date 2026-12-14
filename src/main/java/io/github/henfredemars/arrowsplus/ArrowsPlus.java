@@ -14,6 +14,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -25,6 +26,9 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     // Normal is 60 s. Long is 60 s scaled by the previous 120:44 ratio: 60 x 120/44 = 163.6 s.
     private static final int NORMAL_TICKS = 60 * 20;
     private static final int LONG_TICKS = 3273;
+    // Regeneration: 15 s, long scaled by the same 120:44 ratio: 15 x 120/44 = 40.9 s.
+    private static final int REGEN_NORMAL_TICKS = 15 * 20;
+    private static final int REGEN_LONG_TICKS = 818;
 
     /** The effect a tipped arrow applies and how long it lasts, in ticks. */
     private record Balance(PotionEffectType effect, int ticks) {}
@@ -42,7 +46,9 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
             entry(PotionType.FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, NORMAL_TICKS)),
             entry(PotionType.LONG_FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, LONG_TICKS)),
             entry(PotionType.SWIFTNESS, new Balance(PotionEffectType.SPEED, NORMAL_TICKS)),
-            entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_TICKS)));
+            entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_TICKS)),
+            entry(PotionType.REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_NORMAL_TICKS)),
+            entry(PotionType.LONG_REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_LONG_TICKS)));
 
     // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
     // EntityPotionEffectEvent (cause ARROW) fired for the same entity.
@@ -52,6 +58,24 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     public void onEnable() {
         getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("ArrowsPlus enabled.");
+    }
+
+    /**
+     * Healing is an instant effect, so vanilla applies it without an
+     * EntityPotionEffectEvent. Doubling it therefore means upgrading the arrow's
+     * base potion type before it hits: Strong Healing heals twice as much.
+     */
+    @EventHandler
+    public void onArrowLaunch(ProjectileLaunchEvent event) {
+        if (!(event.getEntity() instanceof Arrow arrow)) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player)) {
+            return;
+        }
+        if (arrow.getBasePotionType() == PotionType.HEALING) {
+            arrow.setBasePotionType(PotionType.STRONG_HEALING);
+        }
     }
 
     @EventHandler
