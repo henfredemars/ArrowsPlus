@@ -47,7 +47,7 @@ abstraction.
 | Water Breathing | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Vanilla is too short to be useful. |
 | Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Same times as Water Breathing. |
 | Regeneration | Normal: 15 s. Long (extended): 40.9 s (15 s scaled by the same 120:44 ratio). |
-| Healing | Player-shot arrows heal twice as much, using the Strong Healing effect. |
+| Healing | Players hit by player-shot arrows get an extra heal equal to the vanilla amount, so the total is doubled. Mobs are unchanged (healing damages undead). |
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much

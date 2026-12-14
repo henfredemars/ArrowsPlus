@@ -31,7 +31,7 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Swiftness (extended) | 163.6 s |
 | Regeneration | 15 s |
 | Regeneration (extended) | 40.9 s |
-| Healing (player-shot) | Heals twice as much (Strong Healing effect) |
+| Healing (player-shot, players only) | Heals twice as much: Healing adds 4 HP extra (8 HP total), Strong Healing adds 8 HP extra (16 HP total). |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.
