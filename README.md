@@ -25,10 +25,10 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Fire Resistance (extended) | 163.6 s |
 | Swiftness | 60 s |
 | Swiftness (extended) | 163.6 s |
-| Regeneration | 15 s |
+| Regeneration | 15 s , adding a few extra to account for time and effort hitting the target. |
 | Regeneration (extended) | 40.9 s |
 | Healing | No physical damage to living creatures! Still applies +4 HP (Strong Healing: +8 HP) from vanilla's instant heal. Roleplay as a support class! Undead mobs still take physical damage. Bypasses thorns enchantments. |
-| Harming | Living creatures take the arrow's physical damage plus vanilla's harming. Undead take no physical damage, and vanilla's harming heals them. |
+| Harming | Living creatures take the arrow's physical damage plus vanilla's harming. Undead take no physical damage, and vanilla's harming heals them, making harming arrows more powerful healers of undead. |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.
