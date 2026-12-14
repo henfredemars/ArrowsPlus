@@ -4,9 +4,9 @@ Guidance for AI coding agents working on ArrowsPlus.
 
 ## Project overview
 
-ArrowsPlus is a small PaperMC plugin that rebalances the effects of tipped
-arrows. It is intentionally tiny: prefer simple, readable code over
-abstraction. 
+ArrowsPlus is a small PaperMC plugin, using the classic Bukkit-style
+`plugin.yml` format, that rebalances the effects of tipped arrows. It is
+intentionally tiny: prefer simple, readable code over abstraction. 
 
 ## Tech stack
 
@@ -42,14 +42,14 @@ abstraction.
 
 ## Balance changes
 
-| Arrow | Change |
-|-------|--------|
-| Water Breathing | Normal: 44 s. Long (extended): 120 s. Vanilla is too short to be useful. |
+The current numbers and effects are in the README "Balance" section, and the
+constants in `ArrowsPlus.java` are the source of truth. Do not repeat the
+numbers here; update the README and the code together.
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much
 better than the normal one as in vanilla (vanilla Water Breathing is 3:00 vs
-8:00, about 2.7x; 44 s x 2.7 is about 117 s, rounded to 120 s).
+8:00, about 2.7x). The current long times keep a 120:44 long-to-normal ratio.
 
 More to be decided with the maintainer.
 
