@@ -31,7 +31,7 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Swiftness (extended) | 163.6 s |
 | Regeneration | 15 s |
 | Regeneration (extended) | 40.9 s |
-| Healing (player-shot) | +4 HP (Strong Healing: +8 HP). The arrow does 1 damage so the hit registers, and that damage is refunded. Undead: see AGENTS.md. |
+| Healing (player-shot) | +4 HP (Strong Healing: +8 HP) from vanilla's instant heal. The arrow deals no damage. |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.
