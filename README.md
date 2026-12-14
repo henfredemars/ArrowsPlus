@@ -32,6 +32,7 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Regeneration | 15 s |
 | Regeneration (extended) | 40.9 s |
 | Healing (player-shot) | +4 HP (Strong Healing: +8 HP) from vanilla's instant heal. The arrow deals no damage. |
+| Thorns | Thorns damage to a player whose healing arrow just hit is cancelled. |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.

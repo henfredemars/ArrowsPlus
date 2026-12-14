@@ -48,6 +48,7 @@ abstraction.
 | Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Same times as Water Breathing. |
 | Regeneration | Normal: 15 s. Long (extended): 40.9 s (15 s scaled by the same 120:44 ratio). |
 | Healing | Player-shot arrows deal no damage, so vanilla's instant heal alone applies: 4 HP, or 8 HP for Strong. Undead are not yet matched to spec: vanilla applies its own instant harm to them. |
+| Thorns | Thorns reflected at a player who just shot a healing arrow is cancelled. |
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much

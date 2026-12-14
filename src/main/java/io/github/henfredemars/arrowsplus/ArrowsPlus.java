@@ -3,18 +3,19 @@ package io.github.henfredemars.arrowsplus;
 import static java.util.Map.entry;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Arrow;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -90,23 +91,39 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, () -> pendingHits.remove(target.getUniqueId()));
     }
 
-    /** True for a healing arrow shot by a player. The base type is untouched. */
-    private static boolean isPlayerShotHealingArrow(Entity damager) {
-        return damager instanceof Arrow arrow
-                && arrow.getShooter() instanceof Player
-                && HEALING_TYPES.contains(arrow.getBasePotionType());
-    }
+    // Shooters whose healing arrows hit this tick. Vanilla's thorns reflect the
+    // arrow's hit back at the shooter in the same tick, so their thorns damage is cancelled.
+    private final Set<UUID> healingShooters = new HashSet<>();
 
     /** Sets a player-shot healing arrow's damage to zero, so only vanilla's heal applies. */
     @EventHandler
     public void onHealingArrowDamage(EntityDamageByEntityEvent event) {
-        if (!isPlayerShotHealingArrow(event.getDamager())) {
+        if (!(event.getDamager() instanceof Arrow arrow)) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player shooter)) {
+            return;
+        }
+        if (!HEALING_TYPES.contains(arrow.getBasePotionType())) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity)) {
             return;
         }
         event.setDamage(HEALING_ARROW_DAMAGE);
+        healingShooters.add(shooter.getUniqueId());
+        Bukkit.getScheduler().runTask(this, () -> healingShooters.remove(shooter.getUniqueId()));
+    }
+
+    /** Cancels thorns damage to a player whose healing arrow just hit. */
+    @EventHandler
+    public void onThornsDamage(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.THORNS) {
+            return;
+        }
+        if (event.getEntity() instanceof Player shooter && healingShooters.contains(shooter.getUniqueId())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler
