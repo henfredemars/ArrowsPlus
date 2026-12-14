@@ -9,10 +9,14 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Tag;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -57,8 +61,10 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     // and nothing needs refunding.
     private static final double HEALING_ARROW_DAMAGE = 0.0;
 
-    private static final Set<PotionType> HEALING_TYPES = Set.of(
-            PotionType.HEALING, PotionType.STRONG_HEALING);
+    // Health a player-shot healing arrow restores (or, for undead, removes).
+    private static final Map<PotionType, Double> HEALING_HP = Map.of(
+            PotionType.HEALING, 4.0,
+            PotionType.STRONG_HEALING, 8.0);
 
     // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
     // EntityPotionEffectEvent (cause ARROW) fired for the same entity.
@@ -95,7 +101,10 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     // arrow's hit back at the shooter in the same tick, so their thorns damage is cancelled.
     private final Set<UUID> healingShooters = new HashSet<>();
 
-    /** Sets a player-shot healing arrow's damage to zero, so only vanilla's heal applies. */
+    /**
+     * Player-shot healing arrows. Living targets take no damage, so only vanilla's heal
+     * applies. Undead keep the arrow's damage; see onUndeadHealingArrow.
+     */
     @EventHandler
     public void onHealingArrowDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Arrow arrow)) {
@@ -104,15 +113,55 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(arrow.getShooter() instanceof Player shooter)) {
             return;
         }
-        if (!HEALING_TYPES.contains(arrow.getBasePotionType())) {
+        if (!HEALING_HP.containsKey(arrow.getBasePotionType())) {
             return;
         }
-        if (!(event.getEntity() instanceof LivingEntity)) {
+        if (!(event.getEntity() instanceof LivingEntity target)) {
             return;
         }
-        event.setDamage(HEALING_ARROW_DAMAGE);
         healingShooters.add(shooter.getUniqueId());
         Bukkit.getScheduler().runTask(this, () -> healingShooters.remove(shooter.getUniqueId()));
+        if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
+            event.setDamage(HEALING_ARROW_DAMAGE);
+        }
+    }
+
+    /**
+     * Undead take the arrow's physical damage plus the heal amount as damage. Vanilla's
+     * instant effect also acts on undead, but its amount is not known here. So the health
+     * before the hit is recorded, and on the next tick health is set to
+     * before - (arrow damage + heal amount). This gives the right total either way.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onUndeadHealingArrow(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Arrow arrow)) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player)) {
+            return;
+        }
+        Double heal = HEALING_HP.get(arrow.getBasePotionType());
+        if (heal == null) {
+            return;
+        }
+        if (!(event.getEntity() instanceof LivingEntity target)) {
+            return;
+        }
+        if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
+            return;
+        }
+        double before = target.getHealth();
+        double desired = event.getFinalDamage() + heal;
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (!target.isValid() || target.isDead()) {
+                return;
+            }
+            AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
+            if (maxHealth == null) {
+                return;
+            }
+            target.setHealth(Math.max(0, Math.min(maxHealth.getValue(), before - desired)));
+        });
     }
 
     /** Cancels thorns damage to a player whose healing arrow just hit. */
