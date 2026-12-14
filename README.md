@@ -2,8 +2,8 @@
 
 A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tipped arrows.
 
-> **Status:** early development. The plugin builds and loads; no rebalances
-> are implemented yet.
+> **Status:** early development. Water Breathing arrows are rebalanced; other
+> arrow types are not yet.
 
 ## Goals
 
@@ -12,6 +12,16 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 - Only arrows shot by players are changed; mob, raid and dispenser arrows keep
   vanilla behavior.
 - Stay small, dependency-free, and easy to drop into a Paper server.
+
+## Balance
+
+| Tipped arrow | Duration (player-shot) |
+|--------------|------------------------|
+| Water Breathing | 44 s |
+| Water Breathing (extended) | 120 s |
+
+Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
+vanilla behavior.
 
 ## Requirements
 
