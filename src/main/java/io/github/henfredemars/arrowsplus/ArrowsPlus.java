@@ -75,7 +75,7 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     private final Map<UUID, Balance> pendingHits = new HashMap<>();
 
     // Shooters whose healing arrows hit this tick. Vanilla's thorns reflect the hit
-    // back at the shooter in the same tick, so that thorns damage is cancelled.
+    // back at the shooter in the same tick, so that thorns damage must be cancelled.
     private final Set<UUID> healingShooters = new HashSet<>();
 
     @Override
@@ -96,10 +96,15 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
+
+        // Player shot arrow at something still alive...
+
         Balance balance = BALANCE.get(arrow.getBasePotionType());
         if (balance == null) {
             return;
         }
+
+        // Schedule the effect
         pendingHits.put(target.getUniqueId(), balance);
         // Only relevant within this tick. Drop it afterwards so an entity that is
         // immune, or never receives the effect, leaves no state behind.
@@ -165,6 +170,12 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
      * instant effect also acts on undead, but its amount is not known here. So the health
      * before the hit is recorded, and on the next tick health is set to
      * before - (arrow damage + heal amount). This gives the right total either way.
+     *
+     * Why MONITOR: it runs after every other handler, so getFinalDamage() already
+     * includes armor, resistance and other plugins' changes. MONITOR is meant for
+     * reading the final result, and this handler only reads it, then schedules a
+     * change. Why ignoreCancelled: if another plugin cancelled the damage, no hit
+     * happened, so there must be no health change.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onUndeadHealingArrow(EntityDamageByEntityEvent event) {
