@@ -1,5 +1,7 @@
 package io.github.henfredemars.arrowsplus;
 
+import static java.util.Map.entry;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -21,13 +23,31 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
 
     // Balance constants. Durations are in seconds; converted to ticks below.
     // See AGENTS.md "Balance changes".
-    private static final int WATER_BREATHING_NORMAL_SECONDS = 44;
-    private static final int WATER_BREATHING_LONG_SECONDS = 120;
+    private static final int NORMAL_SECONDS = 44;
+    private static final int LONG_SECONDS = 120;
     private static final int TICKS_PER_SECOND = 20;
+
+    /** The effect a tipped arrow applies and how long it lasts, in seconds. */
+    private record Balance(PotionEffectType effect, int seconds) {}
+
+    // Base potion type of a player-shot arrow -> its rebalanced effect.
+    private static final Map<PotionType, Balance> BALANCE = Map.ofEntries(
+            entry(PotionType.WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, NORMAL_SECONDS)),
+            entry(PotionType.LONG_WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, LONG_SECONDS)),
+            entry(PotionType.NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, NORMAL_SECONDS)),
+            entry(PotionType.LONG_NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, LONG_SECONDS)),
+            entry(PotionType.INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, NORMAL_SECONDS)),
+            entry(PotionType.LONG_INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, LONG_SECONDS)),
+            entry(PotionType.LEAPING, new Balance(PotionEffectType.JUMP_BOOST, NORMAL_SECONDS)),
+            entry(PotionType.LONG_LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LONG_SECONDS)),
+            entry(PotionType.FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, NORMAL_SECONDS)),
+            entry(PotionType.LONG_FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, LONG_SECONDS)),
+            entry(PotionType.SWIFTNESS, new Balance(PotionEffectType.SPEED, NORMAL_SECONDS)),
+            entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_SECONDS)));
 
     // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
     // EntityPotionEffectEvent (cause ARROW) fired for the same entity.
-    private final Map<UUID, Integer> pendingDurations = new HashMap<>();
+    private final Map<UUID, Balance> pendingHits = new HashMap<>();
 
     @Override
     public void onEnable() {
@@ -46,14 +66,14 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
-        Integer seconds = durationSecondsFor(arrow.getBasePotionType());
-        if (seconds == null) {
+        Balance balance = BALANCE.get(arrow.getBasePotionType());
+        if (balance == null) {
             return;
         }
-        pendingDurations.put(target.getUniqueId(), seconds * TICKS_PER_SECOND);
+        pendingHits.put(target.getUniqueId(), balance);
         // The hit is only relevant within the current tick; drop it afterwards
         // so an entity that is immune or never receives the effect leaves no state.
-        Bukkit.getScheduler().runTask(this, () -> pendingDurations.remove(target.getUniqueId()));
+        Bukkit.getScheduler().runTask(this, () -> pendingHits.remove(target.getUniqueId()));
     }
 
     @EventHandler
@@ -67,27 +87,20 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
             return;
         }
         PotionEffect newEffect = event.getNewEffect();
-        if (newEffect == null || newEffect.getType() != PotionEffectType.WATER_BREATHING) {
+        if (newEffect == null) {
             return;
         }
-        Integer ticks = pendingDurations.remove(event.getEntity().getUniqueId());
-        if (ticks == null) {
+        Balance balance = pendingHits.get(event.getEntity().getUniqueId());
+        if (balance == null || newEffect.getType() != balance.effect()) {
             return;
         }
+        pendingHits.remove(event.getEntity().getUniqueId());
         event.setCancelled(true);
         // Not ambient, with particles and icon, to match a vanilla arrow effect.
         event.getEntity().addPotionEffect(new PotionEffect(
-                PotionEffectType.WATER_BREATHING, ticks, newEffect.getAmplifier(), false, true, true));
-    }
-
-    /** Returns the balanced duration for a base potion type, or null if it is not rebalanced. */
-    private static Integer durationSecondsFor(PotionType type) {
-        if (type == PotionType.WATER_BREATHING) {
-            return WATER_BREATHING_NORMAL_SECONDS;
-        }
-        if (type == PotionType.LONG_WATER_BREATHING) {
-            return WATER_BREATHING_LONG_SECONDS;
-        }
-        return null;
+                balance.effect(),
+                balance.seconds() * TICKS_PER_SECOND,
+                newEffect.getAmplifier(),
+                false, true, true));
     }
 }

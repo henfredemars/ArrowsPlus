@@ -45,6 +45,7 @@ abstraction.
 | Arrow | Change |
 |-------|--------|
 | Water Breathing | Normal: 44 s. Long (extended): 120 s. Vanilla is too short to be useful. |
+| Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 44 s. Long (extended): 120 s. Same times as Water Breathing. |
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much

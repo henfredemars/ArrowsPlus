@@ -19,6 +19,16 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 |--------------|------------------------|
 | Water Breathing | 44 s |
 | Water Breathing (extended) | 120 s |
+| Night Vision | 44 s |
+| Night Vision (extended) | 120 s |
+| Invisibility | 44 s |
+| Invisibility (extended) | 120 s |
+| Leaping | 44 s |
+| Leaping (extended) | 120 s |
+| Fire Resistance | 44 s |
+| Fire Resistance (extended) | 120 s |
+| Swiftness | 44 s |
+| Swiftness (extended) | 120 s |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.
