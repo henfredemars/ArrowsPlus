@@ -14,27 +14,24 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 
 ## Balance Changes
 
-Tipped arrows apply vanilla durations at 1/8 of the potion's length. Vanilla
-values below are from that rule and are not yet checked in-game.
-
-| Tipped arrow | Balanced | Vanilla | Difference |
-|--------------|----------|---------|------------|
-| Water Breathing | 60 s | 22.5 s | +37.5 s |
-| Water Breathing (extended) | 163.6 s | 60 s | +103.6 s |
-| Night Vision | 60 s | 22.5 s | +37.5 s |
-| Night Vision (extended) | 163.6 s | 60 s | +103.6 s |
-| Invisibility | 60 s | 22.5 s | +37.5 s |
-| Invisibility (extended) | 163.6 s | 60 s | +103.6 s |
-| Leaping | 60 s | 22.5 s | +37.5 s |
-| Leaping (extended) | 163.6 s | 60 s | +103.6 s |
-| Fire Resistance | 60 s | 22.5 s | +37.5 s |
-| Fire Resistance (extended) | 163.6 s | 60 s | +103.6 s |
-| Swiftness | 60 s | 22.5 s | +37.5 s |
-| Swiftness (extended) | 163.6 s | 60 s | +103.6 s |
-| Regeneration | 15 s | 5.6 s | +9.4 s |
-| Regeneration (extended) | 40.9 s | 11.3 s | +29.7 s |
-| Healing | 4 HP (Strong: 8 HP) | 4 HP (Strong: 8 HP) | 0 HP |
-| Thorns | Thorns damage to a player whose healing arrow just hit is cancelled. | Thorns applies. | Cancelled. |
+| Tipped arrow | Duration (player-shot) |
+|--------------|------------------------|
+| Water Breathing | 60 s |
+| Water Breathing (extended) | 163.6 s |
+| Night Vision | 60 s |
+| Night Vision (extended) | 163.6 s |
+| Invisibility | 60 s |
+| Invisibility (extended) | 163.6 s |
+| Leaping | 60 s |
+| Leaping (extended) | 163.6 s |
+| Fire Resistance | 60 s |
+| Fire Resistance (extended) | 163.6 s |
+| Swiftness | 60 s |
+| Swiftness (extended) | 163.6 s |
+| Regeneration | 15 s |
+| Regeneration (extended) | 40.9 s |
+| Healing (player-shot) | +4 HP (Strong Healing: +8 HP) from vanilla's instant heal. The arrow deals no damage. |
+| Thorns | Thorns damage to a player whose healing arrow just hit is cancelled. |
 
 Only arrows shot by players are changed. Mob, raid and dispenser arrows keep
 vanilla behavior.
