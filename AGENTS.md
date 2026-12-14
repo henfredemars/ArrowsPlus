@@ -44,13 +44,13 @@ abstraction.
 
 | Arrow | Change |
 |-------|--------|
-| Water Breathing | Normal: 44 s. Long (extended): 120 s. Vanilla is too short to be useful. |
-| Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 44 s. Long (extended): 120 s. Same times as Water Breathing. |
+| Water Breathing | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Vanilla is too short to be useful. |
+| Night Vision, Invisibility, Leaping, Fire Resistance, Swiftness | Normal: 60 s. Long (extended): 163.6 s (60 s scaled by the previous 120:44 ratio). Same times as Water Breathing. |
 
 Principle: a rebalance must never erase the benefit of brewing the extended
 (long) or strong variant of a potion. Keep the long variant at least as much
 better than the normal one as in vanilla (vanilla Water Breathing is 3:00 vs
-8:00, about 2.7x; 44 s x 2.7 is about 117 s, rounded to 120 s).
+8:00, about 2.7x; 60 s x 120/44 is 163.6 s, which keeps the earlier ratio).
 
 More to be decided with the maintainer.
 

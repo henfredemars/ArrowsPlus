@@ -21,29 +21,28 @@ import org.bukkit.potion.PotionType;
 
 public final class ArrowsPlus extends JavaPlugin implements Listener {
 
-    // Balance constants. Durations are in seconds; converted to ticks below.
-    // See AGENTS.md "Balance changes".
-    private static final int NORMAL_SECONDS = 44;
-    private static final int LONG_SECONDS = 120;
-    private static final int TICKS_PER_SECOND = 20;
+    // Balance constants, in ticks (20 per second). See AGENTS.md "Balance changes".
+    // Normal is 60 s. Long is 60 s scaled by the previous 120:44 ratio: 60 x 120/44 = 163.6 s.
+    private static final int NORMAL_TICKS = 60 * 20;
+    private static final int LONG_TICKS = 3273;
 
-    /** The effect a tipped arrow applies and how long it lasts, in seconds. */
-    private record Balance(PotionEffectType effect, int seconds) {}
+    /** The effect a tipped arrow applies and how long it lasts, in ticks. */
+    private record Balance(PotionEffectType effect, int ticks) {}
 
     // Base potion type of a player-shot arrow -> its rebalanced effect.
     private static final Map<PotionType, Balance> BALANCE = Map.ofEntries(
-            entry(PotionType.WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, NORMAL_SECONDS)),
-            entry(PotionType.LONG_WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, LONG_SECONDS)),
-            entry(PotionType.NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, NORMAL_SECONDS)),
-            entry(PotionType.LONG_NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, LONG_SECONDS)),
-            entry(PotionType.INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, NORMAL_SECONDS)),
-            entry(PotionType.LONG_INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, LONG_SECONDS)),
-            entry(PotionType.LEAPING, new Balance(PotionEffectType.JUMP_BOOST, NORMAL_SECONDS)),
-            entry(PotionType.LONG_LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LONG_SECONDS)),
-            entry(PotionType.FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, NORMAL_SECONDS)),
-            entry(PotionType.LONG_FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, LONG_SECONDS)),
-            entry(PotionType.SWIFTNESS, new Balance(PotionEffectType.SPEED, NORMAL_SECONDS)),
-            entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_SECONDS)));
+            entry(PotionType.WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, NORMAL_TICKS)),
+            entry(PotionType.LONG_WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, LONG_TICKS)),
+            entry(PotionType.NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, NORMAL_TICKS)),
+            entry(PotionType.LONG_NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, LONG_TICKS)),
+            entry(PotionType.INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, NORMAL_TICKS)),
+            entry(PotionType.LONG_INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, LONG_TICKS)),
+            entry(PotionType.LEAPING, new Balance(PotionEffectType.JUMP_BOOST, NORMAL_TICKS)),
+            entry(PotionType.LONG_LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LONG_TICKS)),
+            entry(PotionType.FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, NORMAL_TICKS)),
+            entry(PotionType.LONG_FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, LONG_TICKS)),
+            entry(PotionType.SWIFTNESS, new Balance(PotionEffectType.SPEED, NORMAL_TICKS)),
+            entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_TICKS)));
 
     // Hits recorded in ProjectileHitEvent, waiting for the matching vanilla
     // EntityPotionEffectEvent (cause ARROW) fired for the same entity.
@@ -99,7 +98,7 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         // Not ambient, with particles and icon, to match a vanilla arrow effect.
         event.getEntity().addPotionEffect(new PotionEffect(
                 balance.effect(),
-                balance.seconds() * TICKS_PER_SECOND,
+                balance.ticks(),
                 newEffect.getAmplifier(),
                 false, true, true));
     }
