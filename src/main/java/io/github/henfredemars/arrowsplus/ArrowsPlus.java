@@ -9,11 +9,13 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
+import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -45,6 +47,10 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
 
     // Extra base damage for player-shot crossbow arrows (healing arrows excluded).
     private static final double CROSSBOW_BONUS_DAMAGE = 3.0;
+
+    // Easter egg (deliberately undocumented in the README): plain arrows shot by this
+    // player leave a chicken where they land. Matched exactly, including case.
+    private static final String EASTER_EGG_PLAYER = "SamSamBerger";
 
     /** The effect a tipped arrow applies and how long it lasts, in ticks. */
     private record Balance(PotionEffectType effect, int ticks) {}
@@ -270,6 +276,34 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
             event.setDamage(0);
         }
+    }
+
+    /**
+     * Easter egg: a plain arrow shot by one particular player leaves a chicken where it
+     * lands. The chicken is spawned when the hit is resolved, so this arrow cannot hurt it.
+     */
+    @EventHandler
+    public void onEasterEggArrow(ProjectileHitEvent event) {
+        if (!(event.getEntity() instanceof Arrow arrow)) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player shooter) || !EASTER_EGG_PLAYER.equals(shooter.getName())) {
+            return;
+        }
+        PotionType base = arrow.getBasePotionType();
+        // Plain arrows report WATER (or null); a mundane tipped arrow has no effect either.
+        boolean plain = (base == null || base == PotionType.WATER || base == PotionType.MUNDANE)
+                && arrow.getCustomEffects().isEmpty();
+        if (!plain) {
+            return;
+        }
+
+        Location landing = arrow.getLocation();
+        if (event.getHitBlock() != null && event.getHitBlockFace() != null) {
+            // The arrow's point is inside the block it hit, so spawn in the air beside it.
+            landing = event.getHitBlock().getRelative(event.getHitBlockFace()).getLocation().add(0.5, 0, 0.5);
+        }
+        arrow.getWorld().spawnEntity(landing, EntityType.CHICKEN);
     }
 
     /** Cancels thorns damage to a player whose healing arrow just hit. */

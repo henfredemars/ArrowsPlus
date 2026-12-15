@@ -53,6 +53,8 @@ All other tipped arrows, including Slowness, Turtle Master and Luck, keep vanill
 Crossbow shots deal +3 damage, which makes them similar to a "Power II+" bow.
 Healing arrows are not changed, since they do no damage to living creatures.
 
+There is also a small easter egg, for one particular player only.
+
 ## Requirements
 
 - A [Paper](https://papermc.io/downloads/paper) 26.x server (latest first;
