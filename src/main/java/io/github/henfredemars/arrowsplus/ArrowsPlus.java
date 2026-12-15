@@ -12,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -22,6 +23,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -29,31 +31,49 @@ import org.bukkit.potion.PotionType;
 
 public final class ArrowsPlus extends JavaPlugin implements Listener {
 
-    // Durations, in ticks (20 per second). Numbers are documented in the README.
+    // Durations in ticks (20 per second). The values are documented in the README.
+    // Each long variant is vanilla's 120:44 long-to-normal ratio applied to its base.
     private static final int NORMAL_TICKS = 60 * 20;
-    private static final int LONG_TICKS = 3273;           // 60 s x 120/44
+    private static final int LONG_TICKS = 3273;               // 163.6 s
     private static final int REGEN_NORMAL_TICKS = 15 * 20;
-    private static final int REGEN_LONG_TICKS = 818;      // 15 s x 120/44
+    private static final int REGEN_LONG_TICKS = 818;          // 40.9 s
+    private static final int BOOSTED_NORMAL_TICKS = 120 * 20; // Water Breathing, Night Vision, Slow Falling
+    private static final int BOOSTED_LONG_TICKS = 6546;       // 327.3 s
+    private static final int LEAPING_NORMAL_TICKS = 300 * 20;
+    private static final int LEAPING_LONG_TICKS = 16364;      // 818.2 s
+
+    // Extra base damage for player-shot crossbow arrows (healing arrows excluded).
+    private static final double CROSSBOW_BONUS_DAMAGE = 3.0;
 
     /** The effect a tipped arrow applies and how long it lasts, in ticks. */
     private record Balance(PotionEffectType effect, int ticks) {}
 
-    // Base potion type of a player-shot arrow -> its rebalanced effect.
+    // Base potion type of a player-shot arrow -> its rebalanced effect. Slowness and
+    // Turtle Master keep vanilla durations on purpose. Luck is not craftable in
+    // survival, so it is not listed.
     private static final Map<PotionType, Balance> BALANCE = Map.ofEntries(
-            entry(PotionType.WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, NORMAL_TICKS)),
-            entry(PotionType.LONG_WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, LONG_TICKS)),
-            entry(PotionType.NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, NORMAL_TICKS)),
-            entry(PotionType.LONG_NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, LONG_TICKS)),
+            entry(PotionType.WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, BOOSTED_NORMAL_TICKS)),
+            entry(PotionType.LONG_WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, BOOSTED_LONG_TICKS)),
+            entry(PotionType.NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, BOOSTED_NORMAL_TICKS)),
+            entry(PotionType.LONG_NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, BOOSTED_LONG_TICKS)),
             entry(PotionType.INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, NORMAL_TICKS)),
             entry(PotionType.LONG_INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, LONG_TICKS)),
-            entry(PotionType.LEAPING, new Balance(PotionEffectType.JUMP_BOOST, NORMAL_TICKS)),
-            entry(PotionType.LONG_LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LONG_TICKS)),
+            entry(PotionType.LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LEAPING_NORMAL_TICKS)),
+            entry(PotionType.LONG_LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LEAPING_LONG_TICKS)),
             entry(PotionType.FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, NORMAL_TICKS)),
             entry(PotionType.LONG_FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, LONG_TICKS)),
             entry(PotionType.SWIFTNESS, new Balance(PotionEffectType.SPEED, NORMAL_TICKS)),
             entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_TICKS)),
             entry(PotionType.REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_NORMAL_TICKS)),
-            entry(PotionType.LONG_REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_LONG_TICKS)));
+            entry(PotionType.LONG_REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_LONG_TICKS)),
+            entry(PotionType.POISON, new Balance(PotionEffectType.POISON, NORMAL_TICKS)),
+            entry(PotionType.LONG_POISON, new Balance(PotionEffectType.POISON, LONG_TICKS)),
+            entry(PotionType.STRENGTH, new Balance(PotionEffectType.STRENGTH, NORMAL_TICKS)),
+            entry(PotionType.LONG_STRENGTH, new Balance(PotionEffectType.STRENGTH, LONG_TICKS)),
+            entry(PotionType.WEAKNESS, new Balance(PotionEffectType.WEAKNESS, NORMAL_TICKS)),
+            entry(PotionType.LONG_WEAKNESS, new Balance(PotionEffectType.WEAKNESS, LONG_TICKS)),
+            entry(PotionType.SLOW_FALLING, new Balance(PotionEffectType.SLOW_FALLING, BOOSTED_NORMAL_TICKS)),
+            entry(PotionType.LONG_SLOW_FALLING, new Balance(PotionEffectType.SLOW_FALLING, BOOSTED_LONG_TICKS)));
 
     // Health a player-shot healing arrow restores (for undead, it is removed).
     private static final Map<PotionType, Double> HEALING_HP = Map.of(
@@ -63,15 +83,13 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     private static final Set<PotionType> HARMING_TYPES = Set.of(
             PotionType.HARMING, PotionType.STRONG_HARMING);
 
-    // Why this map exists: when a tipped arrow hits, vanilla applies its effect and
-    // fires EntityPotionEffectEvent (cause ARROW) with only the effect and the target.
-    // It does not say which arrow caused it or what its base potion type was, so the
-    // effect alone is not enough to pick our duration. ProjectileHitEvent does say
-    // which arrow hit, so we store the balance for that target here, and when the
-    // matching vanilla event arrives we cancel it and apply ours. The entry is also
-    // checked against the effect type, so unrelated effects on the same target are
-    // left alone. It is cleared on the next tick, so a target that never gets the
-    // effect (for example, an immune one) does not leave a stale entry.
+    // When a tipped arrow hits, vanilla applies its effect and fires
+    // EntityPotionEffectEvent (cause ARROW), but that event does not say which arrow
+    // caused it. ProjectileHitEvent does, so the hit's balance is stored per target
+    // here. When the matching vanilla event arrives, it is cancelled and ours applies.
+    // The effect type is checked too, so unrelated effects are left alone. The entry
+    // is cleared on the next tick, so a target that never gets the effect (e.g. an
+    // immune one) leaves no stale entry.
     private final Map<UUID, Balance> pendingHits = new HashMap<>();
 
     // Shooters whose healing arrows hit this tick. Vanilla's thorns reflect the hit
@@ -84,31 +102,47 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         getLogger().info("ArrowsPlus enabled.");
     }
 
-    /** Records a duration arrow's hit, so the matching vanilla effect can be replaced. */
+    /**
+     * Adds bonus base damage to player-shot crossbow arrows. Healing arrows are skipped,
+     * since they do no damage to living targets and must not start doing any.
+     */
     @EventHandler
-    public void onArrowHit(ProjectileHitEvent event) {
-        if (!(event.getEntity() instanceof Arrow arrow)) {
+    public void onCrossbowLaunch(ProjectileLaunchEvent event) {
+        // Fires for every projectile, so check the cheap, selective things first.
+        if (!(event.getEntity() instanceof AbstractArrow arrow) || !arrow.isShotFromCrossbow()) {
             return;
         }
         if (!(arrow.getShooter() instanceof Player)) {
             return;
         }
+        if (arrow instanceof Arrow tipped && HEALING_HP.containsKey(tipped.getBasePotionType())) {
+            return;
+        }
+        arrow.setDamage(arrow.getDamage() + CROSSBOW_BONUS_DAMAGE);
+    }
+
+    /** Records a rebalanced tipped arrow's hit, so the matching vanilla effect can be replaced. */
+    @EventHandler
+    public void onArrowHit(ProjectileHitEvent event) {
+        if (!(event.getEntity() instanceof Arrow arrow)) {
+            return;
+        }
+        // Most hits are on blocks, so the living-target check comes before the shooter lookup.
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
-
-        // Player shot arrow at something still alive...
-
+        if (!(arrow.getShooter() instanceof Player)) {
+            return;
+        }
         Balance balance = BALANCE.get(arrow.getBasePotionType());
         if (balance == null) {
             return;
         }
 
-        // Schedule the effect
-        pendingHits.put(target.getUniqueId(), balance);
-        // Only relevant within this tick. Drop it afterwards so an entity that is
-        // immune, or never receives the effect, leaves no state behind.
-        Bukkit.getScheduler().runTask(this, () -> pendingHits.remove(target.getUniqueId()));
+        UUID id = target.getUniqueId();
+        pendingHits.put(id, balance);
+        // Only needed within this tick; clearing it afterwards stops stale state.
+        Bukkit.getScheduler().runTask(this, () -> pendingHits.remove(id));
     }
 
     /** Replaces vanilla's arrow effect with the rebalanced duration. */
@@ -117,20 +151,23 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (event.getCause() != EntityPotionEffectEvent.Cause.ARROW) {
             return;
         }
+        // Usually nothing is pending, so bail out before reading the rest of the event.
+        UUID id = event.getEntity().getUniqueId();
+        Balance balance = pendingHits.get(id);
+        if (balance == null) {
+            return;
+        }
         EntityPotionEffectEvent.Action action = event.getAction();
         if (action != EntityPotionEffectEvent.Action.ADDED
                 && action != EntityPotionEffectEvent.Action.CHANGED) {
             return;
         }
         PotionEffect newEffect = event.getNewEffect();
-        if (newEffect == null) {
+        if (newEffect == null || newEffect.getType() != balance.effect()) {
             return;
         }
-        Balance balance = pendingHits.get(event.getEntity().getUniqueId());
-        if (balance == null || newEffect.getType() != balance.effect()) {
-            return;
-        }
-        pendingHits.remove(event.getEntity().getUniqueId());
+
+        pendingHits.remove(id);
         event.setCancelled(true);
         // Not ambient, with particles and icon, to match a vanilla arrow effect.
         event.getEntity().addPotionEffect(new PotionEffect(
@@ -149,15 +186,16 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getDamager() instanceof Arrow arrow)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player shooter)) {
+        if (!HEALING_HP.containsKey(arrow.getBasePotionType())) {
             return;
         }
-        if (!HEALING_HP.containsKey(arrow.getBasePotionType())) {
+        if (!(arrow.getShooter() instanceof Player shooter)) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity target)) {
             return;
         }
+
         healingShooters.add(shooter.getUniqueId());
         Bukkit.getScheduler().runTask(this, () -> healingShooters.remove(shooter.getUniqueId()));
         if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
@@ -182,11 +220,11 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getDamager() instanceof Arrow arrow)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player)) {
-            return;
-        }
         Double heal = HEALING_HP.get(arrow.getBasePotionType());
         if (heal == null) {
+            return;
+        }
+        if (!(arrow.getShooter() instanceof Player)) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity target)) {
@@ -195,6 +233,7 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
             return;
         }
+
         double before = target.getHealth();
         double desired = event.getFinalDamage() + heal;
         Bukkit.getScheduler().runTask(this, () -> {
@@ -218,10 +257,10 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getDamager() instanceof Arrow arrow)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player)) {
+        if (!HARMING_TYPES.contains(arrow.getBasePotionType())) {
             return;
         }
-        if (!HARMING_TYPES.contains(arrow.getBasePotionType())) {
+        if (!(arrow.getShooter() instanceof Player)) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity target)) {
