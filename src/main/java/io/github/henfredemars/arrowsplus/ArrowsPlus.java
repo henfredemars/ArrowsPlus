@@ -32,11 +32,12 @@ import org.bukkit.potion.PotionType;
 public final class ArrowsPlus extends JavaPlugin implements Listener {
 
     // Durations in ticks (20 per second). The values are documented in the README.
-    // Each long variant is vanilla's 120:44 long-to-normal ratio applied to its base.
+    // Long variants use vanilla's 120:44 long-to-normal ratio on their base, except
+    // Regeneration, which is capped at 2x its base because the 120:44 version is too strong.
     private static final int NORMAL_TICKS = 60 * 20;
     private static final int LONG_TICKS = 3273;               // 163.6 s
     private static final int REGEN_NORMAL_TICKS = 15 * 20;
-    private static final int REGEN_LONG_TICKS = 818;          // 40.9 s
+    private static final int REGEN_LONG_TICKS = 30 * 20;      // 30 s
     private static final int BOOSTED_NORMAL_TICKS = 120 * 20; // Water Breathing, Night Vision, Slow Falling
     private static final int BOOSTED_LONG_TICKS = 6546;       // 327.3 s
     private static final int LEAPING_NORMAL_TICKS = 300 * 20;

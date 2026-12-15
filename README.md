@@ -27,7 +27,7 @@ A small [PaperMC](https://papermc.io/) plugin that rebalances the effects of tip
 | Swiftness | 60 s |
 | Swiftness (extended) | 163.6 s |
 | Regeneration | 15 s , adding a few extra to account for time and effort hitting the target. |
-| Regeneration (extended) | 40.9 s |
+| Regeneration (extended) | 30 s |
 | Poison | 60 s |
 | Poison (extended) | 163.6 s |
 | Strength | 60 s |
