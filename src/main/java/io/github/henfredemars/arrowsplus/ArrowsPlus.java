@@ -1,49 +1,36 @@
 package io.github.henfredemars.arrowsplus;
 
-import static java.util.Map.entry;
-
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import io.papermc.paper.event.entity.EntityPushedByEntityAttackEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Tag;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
 public final class ArrowsPlus extends JavaPlugin implements Listener {
-
-    // Durations in ticks (20 per second). The values are documented in the README.
-    // Long variants use vanilla's 120:44 long-to-normal ratio on their base, except
-    // Regeneration, which is capped at 2x its base because the 120:44 version is too strong.
-    private static final int NORMAL_TICKS = 60 * 20;
-    private static final int LONG_TICKS = 3273;               // 163.6 s
-    private static final int REGEN_NORMAL_TICKS = 15 * 20;
-    private static final int REGEN_LONG_TICKS = 30 * 20;      // 30 s
-    private static final int BOOSTED_NORMAL_TICKS = 120 * 20; // Water Breathing, Night Vision, Slow Falling
-    private static final int BOOSTED_LONG_TICKS = 6546;       // 327.3 s
-    private static final int LEAPING_NORMAL_TICKS = 300 * 20;
-    private static final int LEAPING_LONG_TICKS = 16364;      // 818.2 s
 
     // Extra base damage for player-shot crossbow arrows (healing arrows excluded).
     private static final double CROSSBOW_BONUS_DAMAGE = 3.0;
@@ -52,59 +39,24 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
     // player leave a chicken where they land. Matched exactly, including case.
     private static final String EASTER_EGG_PLAYER = "SamSamBerger";
 
-    /** The effect a tipped arrow applies and how long it lasts, in ticks. */
-    private record Balance(PotionEffectType effect, int ticks) {}
-
-    // Base potion type of a player-shot arrow -> its rebalanced effect. Slowness and
-    // Turtle Master keep vanilla durations on purpose. Luck is not craftable in
-    // survival, so it is not listed.
-    private static final Map<PotionType, Balance> BALANCE = Map.ofEntries(
-            entry(PotionType.WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, BOOSTED_NORMAL_TICKS)),
-            entry(PotionType.LONG_WATER_BREATHING, new Balance(PotionEffectType.WATER_BREATHING, BOOSTED_LONG_TICKS)),
-            entry(PotionType.NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, BOOSTED_NORMAL_TICKS)),
-            entry(PotionType.LONG_NIGHT_VISION, new Balance(PotionEffectType.NIGHT_VISION, BOOSTED_LONG_TICKS)),
-            entry(PotionType.INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, NORMAL_TICKS)),
-            entry(PotionType.LONG_INVISIBILITY, new Balance(PotionEffectType.INVISIBILITY, LONG_TICKS)),
-            entry(PotionType.LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LEAPING_NORMAL_TICKS)),
-            entry(PotionType.LONG_LEAPING, new Balance(PotionEffectType.JUMP_BOOST, LEAPING_LONG_TICKS)),
-            entry(PotionType.FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, NORMAL_TICKS)),
-            entry(PotionType.LONG_FIRE_RESISTANCE, new Balance(PotionEffectType.FIRE_RESISTANCE, LONG_TICKS)),
-            entry(PotionType.SWIFTNESS, new Balance(PotionEffectType.SPEED, NORMAL_TICKS)),
-            entry(PotionType.LONG_SWIFTNESS, new Balance(PotionEffectType.SPEED, LONG_TICKS)),
-            entry(PotionType.REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_NORMAL_TICKS)),
-            entry(PotionType.LONG_REGENERATION, new Balance(PotionEffectType.REGENERATION, REGEN_LONG_TICKS)),
-            entry(PotionType.POISON, new Balance(PotionEffectType.POISON, NORMAL_TICKS)),
-            entry(PotionType.LONG_POISON, new Balance(PotionEffectType.POISON, LONG_TICKS)),
-            entry(PotionType.STRENGTH, new Balance(PotionEffectType.STRENGTH, NORMAL_TICKS)),
-            entry(PotionType.LONG_STRENGTH, new Balance(PotionEffectType.STRENGTH, LONG_TICKS)),
-            entry(PotionType.WEAKNESS, new Balance(PotionEffectType.WEAKNESS, NORMAL_TICKS)),
-            entry(PotionType.LONG_WEAKNESS, new Balance(PotionEffectType.WEAKNESS, LONG_TICKS)),
-            entry(PotionType.SLOW_FALLING, new Balance(PotionEffectType.SLOW_FALLING, BOOSTED_NORMAL_TICKS)),
-            entry(PotionType.LONG_SLOW_FALLING, new Balance(PotionEffectType.SLOW_FALLING, BOOSTED_LONG_TICKS)));
-
-    // Health a player-shot healing arrow restores (for undead, it is removed).
-    private static final Map<PotionType, Double> HEALING_HP = Map.of(
-            PotionType.HEALING, 4.0,
-            PotionType.STRONG_HEALING, 8.0);
+    private static final Set<PotionType> HEALING_TYPES = Set.of(
+            PotionType.HEALING, PotionType.STRONG_HEALING);
 
     private static final Set<PotionType> HARMING_TYPES = Set.of(
             PotionType.HARMING, PotionType.STRONG_HARMING);
 
-    // When a tipped arrow hits, vanilla applies its effect and fires
-    // EntityPotionEffectEvent (cause ARROW), but that event does not say which arrow
-    // caused it. ProjectileHitEvent does, so the hit's balance is stored per target
-    // here. When the matching vanilla event arrives, it is cancelled and ours applies.
-    // The effect type is checked too, so unrelated effects are left alone. The entry
-    // is cleared on the next tick, so a target that never gets the effect (e.g. an
-    // immune one) leaves no stale entry.
-    private final Map<UUID, Balance> pendingHits = new HashMap<>();
+    private Map<PotionType, BalanceTable.Balance> balance;
 
-    // Shooters whose healing arrows hit this tick. Vanilla's thorns reflect the hit
-    // back at the shooter in the same tick, so that thorns damage must be cancelled.
-    private final Set<UUID> healingShooters = new HashSet<>();
+    // Protected healing hits this tick: shooter UUID -> living, non-undead victims
+    // whose physical damage was zeroed. Thorns damage does not identify the arrow, so
+    // this lets us cancel only thorns from those victims. Only one cleanup task is
+    // queued at a time, and it runs at the start of the next tick.
+    private final Map<UUID, Set<UUID>> healingVictims = new HashMap<>();
+    private boolean healingVictimsCleanupScheduled;
 
     @Override
     public void onEnable() {
+        balance = BalanceTable.resolve();
         getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("ArrowsPlus enabled.");
     }
@@ -119,17 +71,22 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getEntity() instanceof AbstractArrow arrow) || !arrow.isShotFromCrossbow()) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player)) {
+        if (!(arrow.getShooter() instanceof Entity shooter) || !PlayerShots.isPlayerShot(shooter)) {
             return;
         }
-        if (arrow instanceof Arrow tipped && HEALING_HP.containsKey(tipped.getBasePotionType())) {
+        if (arrow instanceof Arrow tipped && isHealingArrow(tipped)) {
             return;
         }
         arrow.setDamage(arrow.getDamage() + CROSSBOW_BONUS_DAMAGE);
     }
 
-    /** Records a rebalanced tipped arrow's hit, so the matching vanilla effect can be replaced. */
-    @EventHandler
+    /**
+     * Applies a rebalanced tipped arrow's effect directly on hit. This does not depend on
+     * vanilla's later arrow-effect event, so piercing arrows and several arrows hitting
+     * one target in the same tick each apply their own effect. Vanilla's later, shorter
+     * effect cannot shorten ours because of the duration invariant on BALANCE.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onArrowHit(ProjectileHitEvent event) {
         if (!(event.getEntity() instanceof Arrow arrow)) {
             return;
@@ -138,121 +95,76 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getHitEntity() instanceof LivingEntity target)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player)) {
+        if (!(arrow.getShooter() instanceof Entity shooter) || !PlayerShots.isPlayerShot(shooter)) {
             return;
         }
-        Balance balance = BALANCE.get(arrow.getBasePotionType());
-        if (balance == null) {
+        PotionType base = arrow.getBasePotionType();
+        if (base == null) {
             return;
         }
-
-        UUID id = target.getUniqueId();
-        pendingHits.put(id, balance);
-        // Only needed within this tick; clearing it afterwards stops stale state.
-        Bukkit.getScheduler().runTask(this, () -> pendingHits.remove(id));
-    }
-
-    /** Replaces vanilla's arrow effect with the rebalanced duration. */
-    @EventHandler
-    public void onArrowEffect(EntityPotionEffectEvent event) {
-        if (event.getCause() != EntityPotionEffectEvent.Cause.ARROW) {
-            return;
-        }
-        // Usually nothing is pending, so bail out before reading the rest of the event.
-        UUID id = event.getEntity().getUniqueId();
-        Balance balance = pendingHits.get(id);
-        if (balance == null) {
-            return;
-        }
-        EntityPotionEffectEvent.Action action = event.getAction();
-        if (action != EntityPotionEffectEvent.Action.ADDED
-                && action != EntityPotionEffectEvent.Action.CHANGED) {
-            return;
-        }
-        PotionEffect newEffect = event.getNewEffect();
-        if (newEffect == null || newEffect.getType() != balance.effect()) {
+        BalanceTable.Balance entry = balance.get(base);
+        if (entry == null) {
             return;
         }
 
-        pendingHits.remove(id);
-        event.setCancelled(true);
         // Not ambient, with particles and icon, to match a vanilla arrow effect.
-        event.getEntity().addPotionEffect(new PotionEffect(
-                balance.effect(),
-                balance.ticks(),
-                newEffect.getAmplifier(),
-                false, true, true));
+        target.addPotionEffect(new PotionEffect(
+                entry.effect(), entry.ticks(), entry.amplifier(), false, true, true));
     }
 
     /**
-     * Player-shot healing arrows. Living targets take no damage, so only vanilla's heal
-     * applies. Undead keep the arrow's damage; see onUndeadHealingArrow.
+     * Player-shot healing arrows. Living, non-undead targets take no physical damage,
+     * are not ignited or knocked back (see the combust and push handlers), and only
+     * vanilla's heal applies. Undead targets keep the full vanilla behavior.
      */
     @EventHandler
     public void onHealingArrowDamage(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Arrow arrow)) {
             return;
         }
-        if (!HEALING_HP.containsKey(arrow.getBasePotionType())) {
+        if (!isHealingArrow(arrow)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player shooter)) {
+        if (!(arrow.getShooter() instanceof Entity shooter) || !PlayerShots.isPlayerShot(shooter)) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity target)) {
             return;
         }
+        if (Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
+            return;
+        }
 
-        healingShooters.add(shooter.getUniqueId());
-        Bukkit.getScheduler().runTask(this, () -> healingShooters.remove(shooter.getUniqueId()));
-        if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
-            event.setDamage(0);
+        event.setDamage(0);
+        recordHealingVictim(shooter.getUniqueId(), target.getUniqueId());
+    }
+
+    /** Removes the arrow's Flame ignition from a living target that is being healed. */
+    @EventHandler(ignoreCancelled = true)
+    public void onHealingArrowCombust(EntityCombustByEntityEvent event) {
+        if (!(event.getCombuster() instanceof Arrow arrow)) {
+            return;
+        }
+        if (!(event.getEntity() instanceof LivingEntity target)) {
+            return;
+        }
+        if (isProtectedHealingHit(arrow, target)) {
+            event.setCancelled(true);
         }
     }
 
-    /**
-     * Undead take the arrow's physical damage plus the heal amount as damage. Vanilla's
-     * instant effect also acts on undead, but its amount is not known here. So the health
-     * before the hit is recorded, and on the next tick health is set to
-     * before - (arrow damage + heal amount). This gives the right total either way.
-     *
-     * Why MONITOR: it runs after every other handler, so getFinalDamage() already
-     * includes armor, resistance and other plugins' changes. MONITOR is meant for
-     * reading the final result, and this handler only reads it, then schedules a
-     * change. Why ignoreCancelled: if another plugin cancelled the damage, no hit
-     * happened, so there must be no health change.
-     */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onUndeadHealingArrow(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Arrow arrow)) {
-            return;
-        }
-        Double heal = HEALING_HP.get(arrow.getBasePotionType());
-        if (heal == null) {
-            return;
-        }
-        if (!(arrow.getShooter() instanceof Player)) {
+    /** Removes Punch knockback from a living target that is being healed. */
+    @EventHandler(ignoreCancelled = true)
+    public void onHealingArrowPush(EntityPushedByEntityAttackEvent event) {
+        if (!(event.getPushedBy() instanceof Arrow arrow)) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity target)) {
             return;
         }
-        if (!Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())) {
-            return;
+        if (isProtectedHealingHit(arrow, target)) {
+            event.setCancelled(true);
         }
-
-        double before = target.getHealth();
-        double desired = event.getFinalDamage() + heal;
-        Bukkit.getScheduler().runTask(this, () -> {
-            if (!target.isValid() || target.isDead()) {
-                return;
-            }
-            AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
-            if (maxHealth == null) {
-                return;
-            }
-            target.setHealth(Math.max(0, Math.min(maxHealth.getValue(), before - desired)));
-        });
     }
 
     /**
@@ -264,10 +176,11 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
         if (!(event.getDamager() instanceof Arrow arrow)) {
             return;
         }
-        if (!HARMING_TYPES.contains(arrow.getBasePotionType())) {
+        PotionType base = arrow.getBasePotionType();
+        if (base == null || !HARMING_TYPES.contains(base)) {
             return;
         }
-        if (!(arrow.getShooter() instanceof Player)) {
+        if (!(arrow.getShooter() instanceof Entity shooter) || !PlayerShots.isPlayerShot(shooter)) {
             return;
         }
         if (!(event.getEntity() instanceof LivingEntity target)) {
@@ -298,22 +211,114 @@ public final class ArrowsPlus extends JavaPlugin implements Listener {
             return;
         }
 
-        Location landing = arrow.getLocation();
-        if (event.getHitBlock() != null && event.getHitBlockFace() != null) {
-            // The arrow's point is inside the block it hit, so spawn in the air beside it.
-            landing = event.getHitBlock().getRelative(event.getHitBlockFace()).getLocation().add(0.5, 0, 0.5);
+        Location landing = findChickenLanding(arrow.getLocation(), event.getHitBlock(), event.getHitBlockFace());
+        if (landing == null) {
+            return;
         }
         arrow.getWorld().spawnEntity(landing, EntityType.CHICKEN);
     }
 
-    /** Cancels thorns damage to a player whose healing arrow just hit. */
+    /**
+     * Finds an air-filled spot for the chicken, trying beside the hit block face first,
+     * then the arrow's own location and finally nearby blocks. Returns null if none is
+     * available, so the chicken is never spawned inside a block.
+     */
+    private static Location findChickenLanding(Location arrowLocation, Block hitBlock, BlockFace hitFace) {
+        if (hitBlock != null && hitFace != null) {
+            Block candidate = hitBlock.getRelative(hitFace);
+            for (int step = 0; step < 3; step++) {
+                if (hasChickenSpace(candidate)) {
+                    return blockCenter(candidate);
+                }
+                candidate = candidate.getRelative(hitFace);
+            }
+        }
+
+        Block arrowBlock = arrowLocation.getBlock();
+        if (hasChickenSpace(arrowBlock)) {
+            return arrowLocation;
+        }
+
+        Block center = hitBlock != null ? hitBlock : arrowBlock;
+        // Prefer nearby blocks and, at equal distance, blocks above over blocks below.
+        for (int distance = 1; distance <= 12; distance++) {
+            for (int dy = 2; dy >= -2; dy--) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        if (dx * dx + dy * dy + dz * dz != distance) {
+                            continue;
+                        }
+                        Block candidate = center.getRelative(dx, dy, dz);
+                        if (hasChickenSpace(candidate)) {
+                            return blockCenter(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** A chicken needs an empty block for its body and another empty block for its head. */
+    private static boolean hasChickenSpace(Block block) {
+        return block.isEmpty() && block.getRelative(BlockFace.UP).isEmpty();
+    }
+
+    private static Location blockCenter(Block block) {
+        return block.getLocation().add(0.5, 0, 0.5);
+    }
+
+    /**
+     * Cancels thorns damage to a player only when it came from a living victim whose
+     * physical damage was zeroed by that player's healing arrow this tick. Other thorns
+     * damage in the same tick is left alone.
+     */
     @EventHandler
     public void onThornsDamage(EntityDamageEvent event) {
         if (event.getCause() != EntityDamageEvent.DamageCause.THORNS) {
             return;
         }
-        if (event.getEntity() instanceof Player shooter && healingShooters.contains(shooter.getUniqueId())) {
+        Entity shooter = event.getEntity();
+        if (!PlayerShots.isPlayerShot(shooter)) {
+            return;
+        }
+        Set<UUID> victims = healingVictims.get(shooter.getUniqueId());
+        if (victims == null) {
+            return;
+        }
+
+        Entity source = event.getDamageSource().getCausingEntity();
+        if (source == null) {
+            source = event.getDamageSource().getDirectEntity();
+        }
+        if (source != null && victims.contains(source.getUniqueId())) {
             event.setCancelled(true);
+        }
+    }
+
+    /** True for a player-shot Healing or Strong Healing arrow. */
+    private static boolean isHealingArrow(Arrow arrow) {
+        PotionType base = arrow.getBasePotionType();
+        return base != null && HEALING_TYPES.contains(base);
+    }
+
+    /** True when this arrow hit is one this plugin protects from harmful side effects. */
+    private static boolean isProtectedHealingHit(Arrow arrow, LivingEntity target) {
+        return !Tag.ENTITY_TYPES_UNDEAD.isTagged(target.getType())
+                && arrow.getShooter() instanceof Entity shooter
+                && PlayerShots.isPlayerShot(shooter)
+                && isHealingArrow(arrow);
+    }
+
+    /** Records a protected victim for this tick and arranges for the table to expire. */
+    private void recordHealingVictim(UUID shooterId, UUID victimId) {
+        healingVictims.computeIfAbsent(shooterId, ignored -> new HashSet<>()).add(victimId);
+        if (!healingVictimsCleanupScheduled) {
+            healingVictimsCleanupScheduled = true;
+            Bukkit.getScheduler().runTask(this, () -> {
+                healingVictims.clear();
+                healingVictimsCleanupScheduled = false;
+            });
         }
     }
 }

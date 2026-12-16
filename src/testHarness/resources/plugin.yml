@@ -1,0 +1,6 @@
+name: ArrowsPlusTestHarness
+version: '${version}'
+main: io.github.henfredemars.arrowsplus.harness.TestHarnessPlugin
+api-version: '${apiVersion}'
+description: Automated integration tests for ArrowsPlus.
+depend: [ArrowsPlus]

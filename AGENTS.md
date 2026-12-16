@@ -29,11 +29,16 @@ intentionally tiny: prefer simple, readable code over abstraction.
 - Only arrows shot by a `Player` are modified. Arrows from mobs, dispensers,
   etc. must keep vanilla behavior (avoids unintentionally changing raids and
   mob fights).
-- Modify effects on hit. Preferred approach: record the hit in
-  `ProjectileHitEvent`, then in `EntityPotionEffectEvent` (cause `ARROW`)
-  cancel the vanilla effect and apply ours with an exact final duration. This
-  avoids depending on vanilla's 1/8 arrow duration scaling. Verify against the
-  real API and fall back to rewriting the arrow's effect if awkward.
+- Modify effects on hit. Apply the rebalanced effect directly from
+  `ProjectileHitEvent` with `addPotionEffect`. This does not depend on
+  `EntityPotionEffectEvent` or on identifying which arrow caused an effect, so
+  piercing arrows and simultaneous hits work.
+- This direct-apply approach relies on an invariant: every typed arrow's
+  `BALANCE` duration must be strictly longer than the matching vanilla arrow
+  effect (potion duration / 8) at the same amplifier. Vanilla applies its own
+  shorter arrow effect later, and the longer effect wins. If a rebalanced
+  duration becomes shorter than vanilla's arrow effect, this design no longer
+  guarantees the final duration.
 - Use only stable, commonly used events and API. Avoid anything deprecated or
   marked experimental.
 - Look up potion effects/types via the registry or API constants where
@@ -43,13 +48,20 @@ intentionally tiny: prefer simple, readable code over abstraction.
 ## Balance changes
 
 The current numbers and effects are in the README "Balance" section, and the
-constants in `ArrowsPlus.java` are the source of truth. Do not repeat the
-numbers here; update the README and the code together.
+rows in `BalanceTable.java` are the source of truth. The rows are kept free of
+`PotionEffectType` references so JUnit can test them without a server; the
+plugin resolves each row's effect and amplifier from the Paper API on enable.
+Do not repeat the numbers here; update the README and the code together.
 
-Principle: a rebalance must never erase the benefit of brewing the extended
-(long) or strong variant of a potion. Keep the long variant at least as much
-better than the normal one as in vanilla (vanilla Water Breathing is 3:00 vs
-8:00, about 2.7x). The current long times keep a 120:44 long-to-normal ratio.
+Principle: keep the vanilla trade-off between potion tiers. Long variants keep
+at least vanilla's long-to-normal ratio (the current long times use a 120:44
+ratio, except Regeneration, which is capped at 2x normal). Strong variants
+apply vanilla's strong-to-normal arrow duration ratio to the rebalanced normal
+duration, so they remain proportionally shorter than normal while keeping their
+higher amplifier.
+
+Poison and other untouched potion types stay out of `BALANCE`, including their
+strong variants.
 
 More to be decided with the maintainer.
 
@@ -73,12 +85,29 @@ More to be decided with the maintainer.
 - Build and, where possible, test on a local Paper server (via Docker) before
   declaring a change done. State plainly when something was not tested.
 - Do not commit build output, local server directories (`run/`), or secrets.
-- Do not add dependencies or change the license without asking.
+- Do not add dependencies or change the license without asking. Test-only
+  dependencies (JUnit, Paper API for tests) are kept out of the runtime jar.
 
-## Layout (planned)
+## Testing
+
+- `./build.sh` runs the JUnit tests in `src/test/java` as part of `build`.
+  They cover the balance data, README synchronization and invariants; the
+  easter egg is intentionally not tested.
+- `./test.sh` runs the integration harness in `src/testHarness` against a real
+  Paper Docker server. It builds a test-only jar (`-PtestBuild=true`) into
+  `build/test-build/` and a harness plugin; the harness spawns arrows and
+  asserts in-game results without a player joining. The test build enables
+  `PlayerShots` to treat an entity tagged `arrowsplus:test-player` as a player;
+  the normal jar has `BuildFlags.TEST_BUILD = false`, so this has no effect in
+  production. The server version floats with the Paper property as usual.
+
+## Layout
 
 ```
 src/main/java/...        plugin source
 src/main/resources/      plugin.yml
+src/test/java/...        JUnit tests
+src/testHarness/...      integration test harness plugin
 Dockerfile, build.sh     containerized build
+test.sh                  Docker Paper integration tests
 ```
